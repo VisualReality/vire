@@ -1,0 +1,14 @@
+{
+  "name": "VisualReality",
+  "version": "4.4.7",
+  "description": "开启你的同人创作之旅。",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^13.6.9",
+    "electron-package": "^0.1.0",
+    "electron-packager": "^17.1.2"
+  }
+}

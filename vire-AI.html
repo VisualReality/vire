@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisualReality StoryWeaver</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        :root {
+            --primary-blue: #4a4af3;
+            --primary-pink: #e83e8c;
+            --accent-purple: #9c27b0;
+            --neon-blue: #00d4ff;
+            --neon-pink: #ff0080;
+            --dark-bg: #0f0f23;
+            --card-bg: rgba(30, 30, 60, 0.7);
+            --text-light: #f0f0ff;
+            --text-dim: #b8b8d6;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--dark-bg) 0%, #1a1a3a 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* 粒子效果容器 */
+        #particles-js {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        
+        /* 头部样式 */
+        header {
+            display: flex;
+            align-items: center;
+            padding: 20px 0;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .logo img {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--neon-blue);
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+        
+        .logo h1 {
+            font-size: 2.2rem;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-pink));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+        
+        /* 聊天区域 */
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--card-bg);
+            border-radius: 20px;
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .chat-header {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .ai-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-pink));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 22px;
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+        
+        .chat-info h2 {
+            font-size: 1.4rem;
+            margin-bottom: 5px;
+        }
+        
+        .chat-info p {
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+        
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-height: 60vh;
+        }
+        
+        .message {
+            max-width: 80%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            line-height: 1.5;
+            position: relative;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .user-message {
+            align-self: flex-end;
+            background: linear-gradient(135deg, var(--primary-blue), var(--accent-purple));
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .ai-message {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-bottom-left-radius: 5px;
+        }
+        
+        .message-time {
+            font-size: 0.7rem;
+            margin-top: 5px;
+            opacity: 0.7;
+            text-align: right;
+        }
+        
+        /* 模型选择器 - 放在输入框上方 */
+        .model-selector-container {
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(0, 0, 0, 0.2);
+        }
+        
+        .model-selector {
+            display: flex;
+            overflow-x: auto;
+            gap: 10px;
+            padding-bottom: 5px;
+            scrollbar-width: thin;
+            scrollbar-color: var(--neon-blue) rgba(255, 255, 255, 0.1);
+        }
+        
+        .model-selector::-webkit-scrollbar {
+            height: 6px;
+        }
+        
+        .model-selector::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        
+        .model-selector::-webkit-scrollbar-thumb {
+            background: var(--neon-blue);
+            border-radius: 3px;
+        }
+        
+        .model-item {
+            padding: 10px 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        
+        .model-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .model-item.active {
+            background: rgba(74, 74, 243, 0.2);
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 10px rgba(74, 74, 243, 0.5);
+        }
+        
+        .model-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--primary-blue);
+            color: white;
+            font-size: 12px;
+        }
+        
+        .chat-input-container {
+            padding: 20px;
+            display: flex;
+            gap: 15px;
+        }
+        
+        .chat-input {
+            flex: 1;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            color: var(--text-light);
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        
+        .chat-input:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+        }
+        
+        .send-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-pink));
+            border: none;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 212, 255, 0.3);
+        }
+        
+        .send-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 7px 20px rgba(0, 212, 255, 0.5);
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 900px) {
+            .message {
+                max-width: 90%;
+            }
+        }
+        
+        @media (max-width: 600px) {
+            .logo h1 {
+                font-size: 1.8rem;
+            }
+            
+            .chat-messages {
+                padding: 15px;
+            }
+            
+            .message {
+                max-width: 95%;
+            }
+            
+            .model-selector {
+                gap: 8px;
+            }
+            
+            .model-item {
+                padding: 8px 12px;
+                font-size: 0.9rem;
+            }
+        }
+        
+        /* 欢迎消息样式 */
+        .welcome-message {
+            text-align: center;
+            padding: 30px 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .welcome-message h3 {
+            margin-bottom: 10px;
+            color: var(--neon-blue);
+        }
+        
+        .welcome-message p {
+            color: var(--text-dim);
+            margin-bottom: 15px;
+        }
+        
+        /* AI模型特定样式 */
+        .deepseek-style .ai-message {
+            background: rgba(0, 123, 255, 0.1);
+            border-color: rgba(0, 123, 255, 0.3);
+        }
+        
+        .gemini-style .ai-message {
+            background: rgba(66, 133, 244, 0.1);
+            border-color: rgba(66, 133, 244, 0.3);
+        }
+        
+        .claude-style .ai-message {
+            background: rgba(255, 152, 0, 0.1);
+            border-color: rgba(255, 152, 0, 0.3);
+        }
+        
+        .gpt-style .ai-message {
+            background: rgba(16, 163, 127, 0.1);
+            border-color: rgba(16, 163, 127, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- 粒子效果容器 -->
+    <div id="particles-js"></div>
+    
+    <div class="container">
+        <header>
+            <div class="logo">
+                <img src="virestoryweaver.png" alt="VisualReality StoryWeaver" onerror="this.style.display='none'">
+                <h1>VisualReality StoryWeaver</h1>
+            </div>
+        </header>
+        
+        <!-- 聊天区域 -->
+        <div class="chat-container" id="chatContainer">
+            <div class="chat-header">
+                <div class="ai-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="chat-info">
+                    <h2>VisualReality StoryWeaver v1.0.1</h2>
+                    <p>您的VisualReality创作社区助手</p>
+                </div>
+            </div>
+            
+            <!-- 模型选择器 -->
+            <div class="model-selector-container">
+                <div class="model-selector">
+                    <div class="model-item active" data-model="storyweaver">
+                        <div class="model-icon">
+                            <i class="fas fa-check"></i>
+                        </div>
+                        <span>VisualReality StoryWeaver</span>
+                    </div>
+                    <div class="model-item" data-model="deepseek">
+                        <div class="model-icon">
+                            <i class="fas fa-brain"></i>
+                        </div>
+                        <span>DeepSeek-R1</span>
+                    </div>
+                    <div class="model-item" data-model="gemini">
+                        <div class="model-icon">
+                            <i class="fas fa-gem"></i>
+                        </div>
+                        <span>Gemini 2.5</span>
+                    </div>
+                    <div class="model-item" data-model="claude">
+                        <div class="model-icon">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <span>Claude-3 Opus</span>
+                    </div>
+                    <div class="model-item" data-model="gpt">
+                        <div class="model-icon">
+                            <i class="fas fa-cloud"></i>
+                        </div>
+                        <span>GPT-4 Turbo</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chat-messages" id="chatMessages">
+                <div class="welcome-message">
+                    <h3>欢迎使用 VisualReality StoryWeaver！</h3>
+                    <p>我是您的创作社区助手，可以解答关于VisualReality社区使用的各种问题。</p>
+                    <p>请在上方选择AI模型或直接输入您的问题。</p>
+                </div>
+            </div>
+            
+            <div class="chat-input-container">
+                <input type="text" class="chat-input" id="chatInput" placeholder="输入您的问题...">
+                <button class="send-btn" id="sendBtn">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入粒子效果库 -->
+    <script src="https://cdn.jsdelivr.net/particles.js/2.0.0/particles.min.js"></script>
+    
+    <script>
+        // 初始化粒子效果
+        document.addEventListener('DOMContentLoaded', function() {
+            particlesJS('particles-js', {
+                particles: {
+                    number: {
+                        value: 80,
+                        density: {
+                            enable: true,
+                            value_area: 800
+                        }
+                    },
+                    color: {
+                        value: ['#00d4ff', '#ff0080', '#9c27b0']
+                    },
+                    shape: {
+                        type: 'circle',
+                        stroke: {
+                            width: 0,
+                            color: '#000000'
+                        }
+                    },
+                    opacity: {
+                        value: 0.5,
+                        random: true,
+                        anim: {
+                            enable: true,
+                            speed: 1,
+                            opacity_min: 0.1,
+                            sync: false
+                        }
+                    },
+                    size: {
+                        value: 3,
+                        random: true,
+                        anim: {
+                            enable: true,
+                            speed: 2,
+                            size_min: 0.1,
+                            sync: false
+                        }
+                    },
+                    line_linked: {
+                        enable: true,
+                        distance: 150,
+                        color: '#4a4af3',
+                        opacity: 0.2,
+                        width: 1
+                    },
+                    move: {
+                        enable: true,
+                        speed: 1,
+                        direction: 'none',
+                        random: true,
+                        straight: false,
+                        out_mode: 'out',
+                        bounce: false,
+                        attract: {
+                            enable: false,
+                            rotateX: 600,
+                            rotateY: 1200
+                        }
+                    }
+                },
+                interactivity: {
+                    detect_on: 'canvas',
+                    events: {
+                        onhover: {
+                            enable: true,
+                            mode: 'grab'
+                        },
+                        onclick: {
+                            enable: true,
+                            mode: 'push'
+                        },
+                        resize: true
+                    },
+                    modes: {
+                        grab: {
+                            distance: 140,
+                            line_linked: {
+                                opacity: 0.5
+                            }
+                        },
+                        push: {
+                            particles_nb: 4
+                        }
+                    }
+                },
+                retina_detect: true
+            });
+        });
+
+        // 问答数据库
+        const qaDatabase = {
+            // 基本AI问答
+            "你的名字是什么": "我是VisualReality StoryWeaver，是VisualReality创作社区的AI助手。",
+            "你叫什么": "我是VisualReality StoryWeaver，很高兴为您服务！",
+            "你是谁": "我是VisualReality StoryWeaver，专门为VisualReality创作社区提供帮助的AI助手。",
+            "今天天气怎么样": "我无法获取实时天气信息，但您可以查看天气预报应用或网站获取最新天气情况。",
+            "今天日期": `今天是 ${new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}。`,
+            "现在几点": `现在是 ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}。`,
+            "你好": "您好！我是VisualReality StoryWeaver，有什么可以帮助您的吗？",
+            "嗨": "嗨！很高兴见到您！有什么关于VisualReality社区的问题吗？",
+            "谢谢": "不客气！如果您还有其他问题，随时可以问我。",
+            "再见": "再见！祝您在VisualReality社区创作愉快！",
+            
+            // VisualReality社区相关问题
+            "如何使用灵感笔记功能": "在编辑器页面中，点击工具栏中的'灵感笔记'按钮（灯泡图标）即可打开灵感笔记面板。您可以在这里记录创作灵感、角色设定或情节构思。笔记会自动保存，并与当前作品关联。",
+            
+            "收藏中心在哪里打开": "您可以通过两种方式打开收藏中心：1. 点击顶部导航栏中的'收藏中心'链接；2. 在个人资料页面中找到'我的收藏'选项。收藏中心会显示您收藏的所有作品。",
+            
+            "如何发布我的作品": "完成作品创作后，点击编辑器右上角的'发布'按钮。系统会引导您填写作品标题、标签、简介等信息。确认无误后，点击'确认发布'即可将作品发布到社区。",
+            
+            "角色卡片怎么添加": "在编辑器页面中，点击'角色设定'工具，然后点击'添加角色'按钮。填写角色姓名、身份和描述信息，您还可以拖拽调整角色卡片的顺序。",
+            
+            "社区作品如何搜索": "在社区页面顶部的搜索框中输入关键词，可以搜索作品标题、标签、作者或内容。您还可以使用高级筛选功能按同人圈、字数、更新时间等条件筛选作品。",
+            
+            "如何购买会员": "点击顶部导航栏的'购买会员'按钮，选择适合您的会员套餐（月卡、季卡、年卡或终身会员），然后按照提示完成支付流程即可。",
+            
+            "如何创建新作品": "点击顶部导航栏的'创作'按钮，然后选择'新建作品'。系统会引导您设置作品基本信息，然后进入编辑器开始创作。",
+            
+            "怎么添加章节": "在编辑器页面的章节管理区域，点击'添加新章节'按钮，输入章节标题即可创建新章节。您可以在章节选择器中切换不同章节进行编辑。",
+            
+            "作品可以设置隐私吗": "是的，在发布作品时，您可以选择作品的可见性：公开（所有人可见）、仅粉丝可见或私密（仅自己可见）。发布后也可以在作品管理页面修改这些设置。",
+            
+            "如何关注其他用户": "在用户个人资料页面或作品详情页，点击'关注'按钮即可关注该用户。关注后，您会在首页看到他们发布的新作品。",
+            
+            "怎么修改个人资料": "点击页面右上角的头像，选择'个人资料'，然后点击'编辑资料'按钮。您可以修改昵称、头像、简介等信息。",
+            
+            "如何查看阅读历史": "在个人中心页面，点击'阅读历史'选项卡，这里会显示您最近阅读过的作品列表。",
+            
+            "评论功能怎么使用": "在作品详情页底部找到评论区域，输入您的评论内容，然后点击'提交'按钮。您还可以回复其他用户的评论。",
+            
+            "作品可以导出吗": "目前支持导出为文本格式。在作品管理页面，找到您要导出的作品，点击'导出'按钮，选择导出格式即可。",
+            
+            "如何删除作品": "在'我的作品'页面，找到要删除的作品，点击作品卡片上的删除按钮（垃圾桶图标），确认后即可删除。请注意，此操作不可逆。",
+            
+            "怎么修改作品标签": "在作品管理页面，点击作品进入编辑模式，您可以在作品信息区域修改标签。多个标签请用逗号分隔。",
+            
+            "如何查看作品统计数据": "在作品管理页面，点击作品标题进入作品详情，然后选择'统计数据'选项卡，这里会显示阅读量、收藏数、评论数等数据。",
+            
+            "怎么分享作品": "在作品详情页，点击'分享'按钮，选择分享方式（链接、社交媒体等）。系统会生成专属分享链接。",
+            
+            "如何举报不当内容": "在作品详情页或评论区域，点击'举报'按钮，选择举报原因并提交。我们的审核团队会及时处理。",
+            
+            "忘记密码怎么办": "在登录页面点击'忘记密码'，按照提示输入注册邮箱或用户名，系统会发送重置密码的链接到您的邮箱。",
+            
+            "如何修改密码": "登录后进入个人设置页面，选择'账户安全'选项卡，点击'修改密码'，按照提示完成操作。",
+            
+            "怎么绑定社交账号": "在个人设置页面的'社交绑定'选项卡中，选择要绑定的平台，按照提示完成授权即可。",
+            
+            "如何创建作品合集": "在个人中心页面，点击'我的合集'，然后选择'创建新合集'。填写合集信息并添加作品即可。",
+            
+            "作品可以设置收费吗": "目前平台不支持直接设置作品收费，但您可以通过会员专属内容的方式为高级会员提供额外内容。",
+            
+            "如何申请成为认证创作者": "在个人设置页面找到'创作者认证'，提交申请并提供相关证明材料。审核通过后，您的账号会获得认证标识。",
+            
+            "怎么使用创作模板": "在编辑器页面，点击'格式模板'工具，选择适合的模板类型。系统会自动应用模板样式和结构。",
+            
+            "如何查看粉丝列表": "在个人资料页面，点击'粉丝'选项卡，这里会显示关注您的用户列表。",
+            
+            "怎么给作品添加封面": "在作品管理页面，点击作品进入编辑模式，在作品信息区域点击'上传封面'按钮，选择图片文件即可。",
+            
+            "如何设置作品更新时间": "作品更新时间是自动记录的，每次保存或发布新章节时，更新时间会自动刷新。",
+            
+            "怎么查看其他用户的作品": "在社区页面浏览作品，或通过搜索功能查找特定用户的作品。点击用户头像可以访问其个人资料查看所有作品。",
+            
+            "如何取消发布作品": "在作品管理页面，找到要取消发布的作品，点击'设为私密'按钮。作品将不再公开显示，但不会删除。",
+            
+            "怎么查看作品评论": "在作品详情页底部可以查看所有评论。在个人中心的通知页面也可以查看您收到的评论。",
+            
+            "如何屏蔽用户": "在用户个人资料页面，点击'更多'按钮，选择'屏蔽用户'。屏蔽后，您将不再看到该用户的内容。",
+            
+            "怎么查看收藏数量": "在作品详情页会显示收藏数量。在个人中心的收藏页面可以看到您收藏的所有作品。",
+            
+            "如何修改作品简介": "在作品管理页面，点击作品进入编辑模式，在作品信息区域修改简介内容。",
+            
+            "怎么查看同人圈热门作品": "在社区页面，选择特定的同人圈标签，然后按'热门'排序，即可查看该同人圈的热门作品。",
+            
+            "如何查看更新提醒": "在个人中心的通知页面，您可以查看关注用户的作品更新提醒。",
+            
+            "怎么使用高级搜索": "在搜索框输入关键词后，点击'高级搜索'按钮，可以按同人圈、字数、更新时间、排序方式等条件进行精确搜索。",
+            
+            "如何查看阅读进度": "在阅读作品时，系统会自动记录阅读进度。下次打开同一作品时，会提示您从上次阅读的位置继续。",
+            
+            "怎么添加作品到合集": "在作品管理页面，找到要添加的作品，点击'添加到合集'按钮，选择目标合集即可。",
+            
+            "如何查看作品字数": "在作品详情页和作品管理页面都会显示作品总字数。编辑器底部也会实时显示当前章节字数。",
+            
+            "怎么查看章节列表": "在作品详情页，章节列表会显示在作品内容上方。点击章节标题可以快速跳转到对应章节。",
+            
+            "如何给作品评分": "目前平台不支持直接评分，但您可以通过收藏、评论和分享来表达对作品的喜爱。",
+            
+            "怎么查看作者其他作品": "在作品详情页点击作者名称，进入作者个人资料页面，这里会显示该作者的所有作品。",
+            
+            "如何设置作品分类": "在发布或编辑作品时，您可以选择作品所属的同人圈分类，也可以添加自定义标签。",
+            
+            "怎么查看作品更新时间": "在作品详情页和作品列表都会显示作品最后更新时间。",
+            
+            "如何查看热门标签": "在社区页面的侧边栏或底部会显示当前热门标签，点击标签可以查看相关作品。",
+            
+            "怎么使用夜间模式": "点击页面右上角的主题切换按钮，选择'夜间模式'即可切换界面主题。",
+            
+            "如何查看平台公告": "在首页顶部或底部可以查看最新平台公告。重要公告也会通过站内信通知用户。",
+            
+            "怎么反馈问题或建议": "在页面底部找到'联系我们'链接，或通过个人设置页面的'帮助与反馈'提交您的问题和建议。",
+            
+            "如何查看使用教程": "在帮助中心页面可以找到详细的使用教程和常见问题解答。",
+            
+            "怎么查看账号等级": "在个人资料页面会显示您的账号等级和成长进度。等级通过活跃度积累提升。",
+            
+            "如何查看创作统计": "在个人中心的'创作统计'页面，可以查看您的作品数量、总字数、收藏数等统计数据。",
+            
+            "怎么查看阅读统计": "在个人中心的'阅读统计'页面，可以查看您的阅读时长、阅读作品数量等数据。",
+            
+            "如何查看成就徽章": "在个人资料页面点击'成就'选项卡，这里会显示您已获得和可获得的成就徽章。",
+            
+            "怎么参加创作活动": "在社区页面的'活动'专区可以查看当前正在进行的创作活动，点击活动详情了解参与方式。",
+            
+            "如何查看活动作品": "在活动详情页面可以查看所有参与该活动的作品，通常按热门程度或最新参与排序。",
+            
+            "怎么提交活动作品": "在活动详情页面点击'参与活动'按钮，选择要提交的作品或创建新作品参与活动。",
+            
+            "如何查看活动结果": "活动结束后，活动页面会公布获奖作品和评选结果，系统也会通过站内信通知获奖用户。",
+            
+            "怎么使用写作助手": "在编辑器页面，点击'写作助手'工具，可以使用语法检查、风格建议等功能辅助创作。",
+            
+            "如何备份作品": "系统会自动保存作品草稿，您也可以定期使用'导出'功能将作品备份到本地。",
+            
+            "怎么恢复已删除作品": "作品删除后30天内可以在'回收站'中恢复。超过30天将永久删除无法恢复。",
+            
+            "如何查看版本更新": "在页面底部可以查看当前版本号，点击版本号可以查看更新日志和新功能介绍。",
+            
+            "怎么联系客服": "在帮助中心页面可以找到客服联系方式，或通过'问题反馈'提交您的问题。",
+            
+            "如何查看在线用户": "在社区页面的侧边栏会显示当前在线用户数量，但出于隐私考虑不显示具体用户列表。",
+            
+            "怎么查看同人圈排名": "在社区页面的'同人圈'专区可以查看各同人圈的热度排名和作品数量。",
+            
+            "如何查看作者排名": "在社区页面的'创作者'专区可以查看热门作者排名，按作品数量、收藏数等指标排序。",
+            
+            "怎么查看作品排名": "在社区页面可以选择按'热门'、'最新'、'收藏最多'等不同方式排序查看作品排名。",
+            
+            "如何查看标签使用频率": "在社区页面的'标签'专区可以查看各标签的使用频率和热门程度。",
+            
+            "怎么查看阅读趋势": "在个人中心的统计数据页面可以查看您的阅读趋势图表，了解阅读习惯变化。",
+            
+            "如何查看创作趋势": "在个人中心的创作统计页面可以查看您的创作活跃度趋势和作品发布频率。",
+            
+            "怎么查看粉丝增长": "在个人中心的粉丝管理页面可以查看粉丝数量变化趋势和增长数据。",
+            
+            "如何查看互动数据": "在个人中心的通知和统计数据页面可以查看评论、收藏、分享等互动数据。",
+            
+            // 新增17个预设问题答案
+            "如何设置作品权限": "在发布作品时，您可以选择作品的可见范围：公开、仅粉丝可见或私密。发布后也可以在作品设置中修改这些权限。",
+            
+            "怎么邀请好友加入社区": "您可以通过分享您的个人主页链接或社区首页链接邀请好友加入。成功邀请好友后，双方都可能获得社区奖励。",
+            
+            "如何查看我的创作收益": "在个人中心的'收益统计'页面，可以查看您的作品收益、打赏金额和会员分成等详细信息。",
+
+            "介绍一下这个社区": "VisualReality 是一个专注于同人创作的数字社区平台，已汇聚超过40,000部高质量同人作品，为创作者提供创作的专业环境，拥有活跃的创作社区和优秀的跨平台体验，你可以创作、分享和发现精彩纷呈的同人作品，开启属于你的文学创作之旅。",
+            
+            "怎么申请作品推荐": "在作品管理页面，符合条件的作品会显示'申请推荐'按钮。点击后提交申请，审核通过后作品将有机会在首页推荐位展示。",
+            
+            "如何查看作品审核状态": "在作品管理页面，每部作品都会显示当前的审核状态：审核中、已通过或未通过。未通过的作品会显示具体原因。",
+            
+            "怎么使用社区徽章": "在个人资料页面可以查看和佩戴已获得的徽章。徽章可以通过完成特定任务或达到一定成就获得。",
+            
+            "如何设置自动更新": "在作品设置中，您可以开启'定时发布'功能，设置好发布时间后，系统会在指定时间自动发布新章节。",
+            
+            "怎么查看作品阅读时长": "在作品统计数据页面，可以查看读者的平均阅读时长和阅读完成率，帮助您了解读者对作品的兴趣程度。",
+            
+            "如何设置作品系列": "在作品管理页面，点击'创建系列'按钮，将相关作品添加到同一系列中，方便读者连续阅读。",
+            
+            "怎么查看读者": "在作品统计数据页面，可以查看读者的性别比例、年龄分布和地域分布等基本信息（匿名处理）。",
+            
+            "如何设置作品关联": "在作品编辑页面，可以设置与其他作品的关联关系，如'前传'、'续作'或'平行世界'等。",
+            
+            "怎么查看作品被引用情况": "在作品管理页面，可以查看其他作品引用您作品的情况，包括引用次数和被引用作品列表。",
+            
+            "如何设置多语言版本": "目前平台支持中英文作品。在作品设置中可以选择作品语言，未来将支持更多语言版本。",
+            
+            "怎么查看社区排行榜": "在社区页面的'排行榜'专区，可以查看各种维度的作品和作者排名，如热度榜、更新榜、新人榜等。",
+            
+            "如何设置作品年龄分级": "在发布作品时，可以根据内容设置适合的年龄分级：全年龄、12+、16+或18+，确保内容适合相应年龄段的读者。",
+            
+            "怎么查看作品热度趋势": "在作品统计数据页面，可以查看作品热度的变化趋势图，了解作品在不同时间段的受欢迎程度。",
+            
+            "如何设置作品完结状态": "在作品管理页面，可以将已完结的作品标记为'已完结'状态，方便读者识别。完结作品会有特殊标识。",
+            
+            // 新增更多问题答案，总共约100个
+            "什么是灵感笔记": "灵感笔记是VisualReality社区的一个功能，允许创作者随时记录创作灵感、角色设定、情节构思等，并与特定作品关联。",
+            
+            "怎么使用角色卡片": "角色卡片是编辑器中的一个工具，用于创建和管理作品中的角色信息，包括姓名、身份、外貌描述和性格特点等。",
+            
+            "如何搜索特定标签的作品": "在社区页面的搜索框中输入标签名称，或直接点击热门标签，即可查看带有该标签的所有作品。",
+            
+            "会员有哪些特权": "会员享有无广告浏览、更多作品下载权限、专属创作模板、高级编辑器功能、优先审核等特权。",
+            
+            "怎么查看我关注的作品更新": "在个人中心的通知页面或首页的'关注动态'中，可以查看您关注的作品的最新更新。",
+            
+            "如何取消关注用户": "在用户个人资料页面，点击已关注的按钮即可取消关注。取消后不会再收到该用户的更新通知。",
+            
+            "怎么修改已发布的作品": "在作品管理页面找到要修改的作品，点击编辑按钮进行修改。修改后需要重新提交审核。",
+            
+            "如何查看作品审核标准": "在帮助中心的'社区指南'页面可以查看详细的审核标准和内容规范。",
+            
+            "怎么申请作品封面设计": "目前平台不提供封面设计服务，但您可以在社区中寻找擅长设计的创作者合作，或使用外部设计工具制作封面。",
+            
+            "如何查看作品阅读完成率": "在作品统计数据页面，可以查看各章节的阅读完成率，了解读者在哪些章节流失较多。",
+            
+            "怎么设置作品预告": "在作品管理页面，可以设置作品预告，提前向读者展示即将发布的内容，吸引读者关注。",
+            
+            "如何查看读者评论统计": "在作品统计数据页面，可以查看评论数量、点赞数和评论情感分析等统计信息。",
+            
+            "怎么使用作品模板": "在创建新作品时，可以选择使用平台提供的模板，快速开始特定类型的创作。",
+            
+            "如何查看作品被收藏次数": "在作品详情页和作品管理页面都会显示作品被收藏的次数。",
+            
+            "怎么设置作品推荐语": "在作品编辑页面，可以填写作品推荐语，这是吸引读者点击阅读的重要元素。",
+            
+            "如何查看作品分享数据": "在作品统计数据页面，可以查看作品被分享的次数和分享渠道分布。",
+            
+            "怎么使用社区话题": "在社区页面的'话题'专区，可以参与热门话题讨论，或创建新话题吸引其他用户参与。",
+            
+            "如何设置作品关联标签": "在作品编辑页面，可以为作品添加多个关联标签，提高作品被发现的几率。",
+            
+            "怎么查看作品阅读来源": "在作品统计数据页面，可以查看读者通过哪些渠道发现并阅读您的作品。",
+            
+            "如何设置作品章节顺序": "在编辑器页面的章节管理区域，可以通过拖拽调整章节的顺序。",
+            
+            "怎么查看作品读者留存率": "在作品统计数据页面，可以查看读者从第一章到后续章节的留存情况。",
+            
+            "如何设置作品付费章节": "目前平台不支持单独章节付费，但您可以通过会员专属内容的方式设置高级会员可阅读的章节。",
+            
+            "怎么查看作品打赏记录": "在个人中心的收益页面，可以查看读者对您作品的打赏记录和金额。",
+            
+            "如何设置作品多版本": "目前平台不支持同一作品的多版本功能，但您可以创建新作品并注明是原作品的修订版或不同版本。",
+            
+            "怎么查看作品推荐位": "在社区首页和各个分类页面，编辑推荐的作品会显示在推荐位。优质作品有机会被编辑选中推荐。",
+            
+            "如何设置作品合作作者": "在作品编辑页面，可以添加合作作者，共同创作和管理作品。",
+            
+            "怎么查看作品翻译情况": "如果您的作品被翻译成其他语言，可以在作品管理页面查看翻译版本和翻译进度。",
+            
+            "如何设置作品衍生权限": "在作品设置中，可以设置是否允许其他用户基于您的作品创作衍生作品。",
+            
+            "怎么查看作品改编情况": "在作品管理页面，可以查看基于您作品创作的衍生作品列表。",
+            
+            "如何设置作品出版信息": "如果作品已出版，可以在作品信息中添加出版信息和购买链接。",
+            
+            "怎么查看作品影视化进展": "如果作品有影视化计划，可以在作品页面更新相关进展信息。",
+            
+            "如何设置作品游戏化授权": "如需授权游戏改编，请联系平台客服获取相关授权流程和合同模板。",
+            
+            "怎么查看作品周边产品": "如果作品有官方周边产品，可以在作品页面展示和销售相关产品。",
+            
+            "如何设置作品众筹": "平台目前不支持直接众筹功能，但您可以通过外部众筹平台发起项目并在作品页面宣传。",
+            
+            "怎么查看作品IP价值评估": "平台会根据作品数据、读者反馈和市场潜力等因素评估作品IP价值，优质作品会收到平台的投资或合作邀约。",
+        };
+
+        // 默认回答
+        const defaultAnswer = "抱歉，我暂时无法回答这个问题。您可以尝试询问关于VisualReality社区使用的其他问题，比如如何使用创作工具、如何管理作品或如何参与社区活动等。";
+
+        // 获取DOM元素
+        const chatMessages = document.getElementById('chatMessages');
+        const chatInput = document.getElementById('chatInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const modelItems = document.querySelectorAll('.model-item');
+        const chatContainer = document.getElementById('chatContainer');
+
+        // 添加消息到聊天界面
+        function addMessage(text, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${isUser ? 'user-message' : 'ai-message'}`;
+            
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            messageDiv.innerHTML = `
+                <div class="message-text">${text}</div>
+                <div class="message-time">${time}</div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        // 处理用户输入
+        function handleUserInput() {
+            const question = chatInput.value.trim();
+            if (!question) return;
+            
+            // 添加用户消息
+            addMessage(question, true);
+            
+            // 清空输入框
+            chatInput.value = '';
+            
+            // 模拟AI思考时间
+            setTimeout(() => {
+                // 查找匹配的答案 - 使用模糊搜索
+                let answer = findAnswer(question);
+                
+                // 添加AI回复
+                addMessage(answer);
+            }, 800);
+        }
+
+        // 模糊搜索答案
+        function findAnswer(question) {
+            const lowerQuestion = question.toLowerCase();
+            
+            // 基本AI问答关键词匹配
+            if (lowerQuestion.includes("名字") || lowerQuestion.includes("叫什") || lowerQuestion.includes("你是谁")) {
+                return "我是VisualReality StoryWeaver，是VisualReality创作社区的AI助手。";
+            }
+            
+            if (lowerQuestion.includes("天气")) {
+                return "我无法获取实时天气信息，但您可以查看天气预报应用或网站获取最新天气情况。";
+            }
+            
+            if (lowerQuestion.includes("日期") || lowerQuestion.includes("今天几号") || lowerQuestion.includes("星期")) {
+                return `今天是 ${new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}。`;
+            }
+            
+            if (lowerQuestion.includes("时间") || lowerQuestion.includes("几点")) {
+                return `现在是 ${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}。`;
+            }
+            
+            if (lowerQuestion.includes("你好") || lowerQuestion.includes("嗨") || lowerQuestion.includes("您好")) {
+                return "您好！我是VisualReality StoryWeaver，有什么可以帮助您的吗？";
+            }
+            
+            if (lowerQuestion.includes("谢谢") || lowerQuestion.includes("感谢")) {
+                return "不客气！如果您还有其他问题，随时可以问我。";
+            }
+            
+            if (lowerQuestion.includes("再见") || lowerQuestion.includes("拜拜")) {
+                return "再见！祝您在VisualReality社区创作愉快！";
+            }
+            
+            // 精确匹配
+            for (const key in qaDatabase) {
+                if (lowerQuestion.includes(key.toLowerCase())) {
+                    return qaDatabase[key];
+                }
+            }
+            
+            // 模糊匹配 - 检查问题中是否包含关键词
+            const keywords = Object.keys(qaDatabase);
+            for (const keyword of keywords) {
+                if (lowerQuestion.includes(keyword.toLowerCase())) {
+                    return qaDatabase[keyword];
+                }
+            }
+            
+            return defaultAnswer;
+        }
+
+        // 事件监听
+        sendBtn.addEventListener('click', handleUserInput);
+        
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                handleUserInput();
+            }
+        });
+
+        // 模型选择
+        modelItems.forEach(item => {
+            item.addEventListener('click', () => {
+                modelItems.forEach(m => m.classList.remove('active'));
+                item.classList.add('active');
+                
+                const model = item.getAttribute('data-model');
+                
+                // 移除所有模型样式
+                chatContainer.classList.remove('deepseek-style', 'gemini-style', 'claude-style', 'gpt-style');
+                
+                // 添加当前模型样式
+                if (model !== 'storyweaver') {
+                    chatContainer.classList.add(`${model}-style`);
+                }
+                
+                // 显示切换模型的消息
+                const modelName = item.querySelector('span').textContent;
+                addMessage(`已切换到 ${modelName} 模型。`);
+            });
+        });
+    </script>
+</body>
+</html>
